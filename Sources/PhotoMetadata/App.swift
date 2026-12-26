@@ -2,6 +2,13 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
+func reportMatches(_ report: String, _ query: String) -> String {
+    let terms = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    return report.components(separatedBy: "\n").filter { line in
+        terms.allSatisfy { line.localizedCaseInsensitiveContains($0) }
+    }.joined(separator: "\n")
+}
+
 func flatten(_ value: Any, prefix: String = "") -> [String] {
     if let dict = value as? [String: Any] { return dict.keys.sorted().flatMap { key in flatten(dict[key]!, prefix: prefix.isEmpty ? key : prefix + "." + key) } }
     if let array = value as? [Any] { return array.enumerated().flatMap { flatten($0.element, prefix: prefix + "[\($0.offset)]") } }
@@ -38,12 +45,12 @@ func inspect(_ url: URL) throws -> String {
         guard panel.runModal() == .OK else { return }
         var next: [(URL, String)] = []
         for url in panel.urls.prefix(100) { do { next.append((url, try inspect(url))) } catch { next.append((url, "Read failed: \(error.localizedDescription)")) } }
-        reports = next; files.removeAllItems(); files.addItems(withTitles: reports.map { $0.0.lastPathComponent }); draw()
+        reports = next; files.removeAllItems(); files.addItems(withTitles: reports.enumerated().map { "\($0.offset + 1). \($0.element.0.lastPathComponent)" }); draw()
     }
     @objc func draw() {
         guard reports.indices.contains(files.indexOfSelectedItem) else { return }
         let report = reports[files.indexOfSelectedItem].1
-        text.string = filter.stringValue.isEmpty ? report : report.components(separatedBy: "\n").filter { $0.localizedCaseInsensitiveContains(filter.stringValue) }.joined(separator: "\n")
+        text.string = reportMatches(report, filter.stringValue)
     }
     @objc func save() {
         guard reports.indices.contains(files.indexOfSelectedItem) else { return }
@@ -56,6 +63,7 @@ func inspect(_ url: URL) throws -> String {
 @main struct PhotoMetadata {
     @MainActor static func main() throws {
         if CommandLine.arguments.contains("--self-test") {
+            precondition(reportMatches("Exif ISO 200\nISO 100", "200 iso") == "Exif ISO 200")
             let rows = flatten(["Exif": ["ISO": 200], "Size": [10, 20]] as [String: Any]); precondition(rows.contains("Exif.ISO: 200") && rows.contains("Size[1]: 20"))
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png"); defer { try? FileManager.default.removeItem(at: url) }
             let context = CGContext(data: nil, width: 3, height: 2, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!

@@ -69,3 +69,7 @@ Install Xcode command-line tools if Swift/SDKs are missing. The app requires a M
 Read [contributing](CONTRIBUTING.md) before changing the app, and [security/privacy](SECURITY.md) before supplying private data. Use synthetic fixtures for tests. No telemetry, paid API key, or account is required by the app itself. Dependencies, when present, are stated in Requirements.
 
 [MIT license](LICENSE), copyright 2026 netcodermike.
+
+## Filter terms
+
+Inspect image metadata locally on macOS. Filter rows by several words in any order and distinguish duplicate filenames by position.
